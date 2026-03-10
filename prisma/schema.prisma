@@ -1,0 +1,205 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  name        String?
+  avatarUrl   String?
+  firebaseUid String?  @unique
+  totalXp     Int      @default(0)
+  level       Int      @default(1)
+  streakCount Int      @default(0)
+  lastActiveAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  progress           Progress[]
+  gameSessions       GameSession[]
+  vocabularyCards    VocabularyCard[]
+  competitiveMatches CompetitiveParticipant[]
+  badges             UserBadge[]
+  dailyQuestProgress DailyQuestProgress[]
+}
+
+model PdfSource {
+  id          String    @id @default(cuid())
+  name        String
+  fileName    String
+  uploadPath  String
+  fileHash    String?   @unique
+  status      String   @default("pending")
+  uploadedAt  DateTime @default(now())
+  processedAt DateTime?
+
+  lessons Lesson[]
+}
+
+model Lesson {
+  id            String   @id @default(cuid())
+  pdfSourceId   String
+  pdfSource     PdfSource @relation(fields: [pdfSourceId], references: [id], onDelete: Cascade)
+  order         Int
+  chapterNumber Int?
+  title         String
+  content       String?
+  cefrLevel     String?
+  topic         String?
+
+  vocabulary  Vocabulary[]
+  progress    Progress[]
+  exercises   Exercise[]
+
+  @@index([chapterNumber, order])
+}
+
+model Vocabulary {
+  id          String   @id @default(cuid())
+  lessonId    String
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  word        String
+  translation String
+  phonetic    String?
+  audioUrl    String?
+  example     String?
+  variant     String?
+
+  vocabularyCards VocabularyCard[]
+}
+
+model VocabularyCard {
+  id            String     @id @default(cuid())
+  userId        String
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vocabularyId  String
+  vocabulary    Vocabulary @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
+  easeFactor    Float      @default(2.5)
+  interval      Int        @default(0)
+  repetitions   Int        @default(0)
+  nextReviewAt  DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@unique([userId, vocabularyId])
+}
+
+model Progress {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completed   Boolean   @default(false)
+  score       Int?
+  xpEarned    Int?
+  completedAt DateTime?
+
+  @@unique([userId, lessonId])
+}
+
+model Exercise {
+  id        String   @id @default(cuid())
+  lessonId  String
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  type      String
+  content   Json
+  order     Int      @default(0)
+}
+
+model GameSession {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  score     Int
+  xpEarned  Int
+  details   Json?
+  createdAt DateTime @default(now())
+}
+
+model CompetitiveMatch {
+  id        String   @id @default(cuid())
+  channel   String
+  status    String   @default("waiting")
+  startedAt DateTime?
+  endedAt   DateTime?
+  createdAt DateTime @default(now())
+
+  participants CompetitiveParticipant[]
+  rounds       CompetitiveRound[]
+}
+
+model CompetitiveParticipant {
+  id      String           @id @default(cuid())
+  matchId String
+  match   CompetitiveMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  score   Int              @default(0)
+  rank    Int?
+
+  @@unique([matchId, userId])
+}
+
+model CompetitiveRound {
+  id        String           @id @default(cuid())
+  matchId   String
+  match     CompetitiveMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  word      String
+  results   Json
+  order     Int
+}
+
+model Badge {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  name        String
+  description String
+  icon        String?
+  xpRequired  Int?
+
+  userBadges UserBadge[]
+}
+
+model UserBadge {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeId   String
+  badge     Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  earnedAt  DateTime @default(now())
+
+  @@unique([userId, badgeId])
+}
+
+model DailyQuest {
+  id          String   @id @default(cuid())
+  key         String
+  title       String
+  description String
+  type        String
+  target      Int
+  xpReward    Int
+  active      Boolean  @default(true)
+
+  progress DailyQuestProgress[]
+}
+
+model DailyQuestProgress {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questId   String
+  quest     DailyQuest   @relation(fields: [questId], references: [id], onDelete: Cascade)
+  progress  Int          @default(0)
+  completed Boolean      @default(false)
+  date      DateTime
+
+  @@unique([userId, questId, date])
+}

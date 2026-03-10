@@ -1,36 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Learn Portuguese
 
-## Getting Started
+A European Portuguese learning web app built with Next.js 14, TypeScript, Prisma, PostgreSQL, and Gemini AI.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Learn mode** – Chapter-based lessons with vocabulary and exercises
+- **Game mode** – Pronunciation practice with Gemini TTS
+- **Quiz & drag-and-drop** – Exercises parsed from PDF textbooks
+- **Words of the day** – Daily vocabulary with audio
+- **Admin** – Upload PDFs to create lessons (Português a Valer 1 supported)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Prerequisites
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Node.js 18+
+- PostgreSQL
+- [Upstash Redis](https://upstash.com) (optional, for caching)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Setup
 
-## Learn More
+1. Clone and install:
 
-To learn more about Next.js, take a look at the following resources:
+   ```bash
+   cd learn-portuguese-app
+   npm install
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+2. Copy environment variables:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```bash
+   cp .env.example .env
+   ```
 
-## Deploy on Vercel
+3. Configure required env vars in `.env`:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   - `DATABASE_URL` – PostgreSQL connection string (required)
+   - `GEMINI_API_KEY` – For PDF parsing and speech (required for full features)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+4. Optional env vars:
+
+   - `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` – Redis cache (faster reads)
+   - `ADMIN_API_KEY` – Protect admin upload/seed; users verify via `/api/auth/admin-verify`
+   - `SEED_PDF_PATH` – Path to seed PDF (default: `../portugues_a_valer_1_livro_do_aluno.pdf`)
+   - `GEMINI_TTS_MODEL` – TTS model (default: gemini-2.5-flash-preview-tts)
+   - `NEXT_PUBLIC_POSTHOG_KEY` – PostHog analytics
+
+5. Apply database schema:
+
+   ```bash
+   npm run db:migrate
+   # or for quick dev: npm run db:push
+   ```
+
+6. Run the app:
+
+   ```bash
+   npm run dev
+   ```
+
+7. Load sample data (Admin page or):
+
+   ```bash
+   curl -X POST http://localhost:3000/api/seed
+   ```
+
+   If `ADMIN_API_KEY` is set, include credentials (cookie after `/api/auth/admin-verify` or `Authorization: Bearer <key>`).
+
+## Project structure
+
+- `src/app/` – Next.js App Router pages and API routes
+- `src/components/` – UI components
+- `src/lib/` – Utilities (db, cache, PDF parsing, etc.)
+- `src/services/` – Business logic
+- `prisma/` – Database schema and migrations
+
+## Scripts
+
+- `npm run dev` – Start dev server
+- `npm run build` – Production build
+- `npm run start` – Start production server
+- `npm run db:generate` – Generate Prisma client
+- `npm run db:push` – Push schema (dev)
+- `npm run db:migrate` – Run migrations
+- `npm run db:studio` – Open Prisma Studio
+
+## Deployment (Vercel)
+
+1. Connect repo to Vercel
+2. Set env vars (DATABASE_URL, GEMINI_API_KEY, etc.)
+3. Use a hosted Postgres (e.g. Vercel Postgres, Neon) and Redis (Upstash)
+4. Run migrations: `npx prisma migrate deploy`
